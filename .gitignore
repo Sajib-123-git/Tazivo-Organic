@@ -1,0 +1,19 @@
+# Environment & OS artifacts
+.env
+.env.local
+.env.*.local
+*.log
+
+# Node.js
+node_modules/
+dist/
+build/
+
+# Oracle / Docker local volumes (if bind-mounted)
+oradata/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

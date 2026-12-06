@@ -1,0 +1,158 @@
+-- ============================================================================
+-- Script: 01_useful_join_queries.sql
+-- Schema: TAZIVO_APP (Oracle Database Free 26ai)
+-- Purpose: Production-ready SQL JOIN queries for catalog, orders & analytics
+-- ============================================================================
+
+-- Q1: Approved storefront products with category, farmer details, stock & average rating
+SELECT
+    p.PRODUCT_ID,
+    p.PRODUCT_NAME,
+    c.CATEGORY_NAME,
+    f.FARM_NAME,
+    f.FARM_LOCATION,
+    p.UNIT,
+    p.PRICE,
+    i.QUANTITY_AVAILABLE,
+    NVL(ROUND(AVG(r.RATING), 2), 0) AS AVG_RATING,
+    COUNT(r.REVIEW_ID)              AS REVIEW_COUNT
+FROM PRODUCTS p
+INNER JOIN CATEGORIES c ON c.CATEGORY_ID = p.CATEGORY_ID
+INNER JOIN FARMERS f    ON f.FARMER_ID   = p.FARMER_ID
+INNER JOIN INVENTORY i  ON i.PRODUCT_ID  = p.PRODUCT_ID
+LEFT JOIN REVIEWS r     ON r.PRODUCT_ID  = p.PRODUCT_ID
+WHERE p.APPROVAL_STATUS = 'APPROVED'
+  AND p.IS_ACTIVE = 1
+  AND f.VERIFICATION_STATUS = 'APPROVED'
+GROUP BY
+    p.PRODUCT_ID, p.PRODUCT_NAME, c.CATEGORY_NAME, f.FARM_NAME,
+    f.FARM_LOCATION, p.UNIT, p.PRICE, i.QUANTITY_AVAILABLE
+ORDER BY p.PRODUCT_NAME;
+
+-- Q2: Active shopping cart contents per customer with live line totals
+SELECT
+    u.USER_ID,
+    u.FULL_NAME AS CUSTOMER_NAME,
+    p.PRODUCT_NAME,
+    p.UNIT,
+    p.PRICE     AS CURRENT_UNIT_PRICE,
+    ci.QUANTITY,
+    ROUND(ci.QUANTITY * p.PRICE, 2) AS LINE_SUBTOTAL,
+    i.QUANTITY_AVAILABLE            AS STOCK_AVAILABLE
+FROM CARTS ct
+INNER JOIN USERS u       ON u.USER_ID    = ct.USER_ID
+INNER JOIN CART_ITEMS ci ON ci.CART_ID   = ct.CART_ID
+INNER JOIN PRODUCTS p    ON p.PRODUCT_ID = ci.PRODUCT_ID
+INNER JOIN INVENTORY i   ON i.PRODUCT_ID = p.PRODUCT_ID
+ORDER BY u.USER_ID, ci.ADDED_AT DESC;
+
+-- Q3: Full order detail report (Order + Customer + Line Items + Farmer + Payment + Delivery)
+SELECT
+    o.ORDER_NUMBER,
+    u.FULL_NAME       AS CUSTOMER_NAME,
+    p.PRODUCT_NAME,
+    f.FARM_NAME,
+    oi.QUANTITY,
+    oi.UNIT_PRICE,
+    oi.LINE_TOTAL,
+    pay.PAYMENT_METHOD,
+    pay.PAYMENT_STATUS,
+    d.TRACKING_CODE,
+    d.DELIVERY_STATUS,
+    o.CREATED_AT
+FROM ORDERS o
+INNER JOIN USERS u        ON u.USER_ID     = o.CUSTOMER_ID
+INNER JOIN ORDER_ITEMS oi ON oi.ORDER_ID   = o.ORDER_ID
+INNER JOIN PRODUCTS p     ON p.PRODUCT_ID  = oi.PRODUCT_ID
+INNER JOIN FARMERS f      ON f.FARMER_ID   = oi.FARMER_ID
+INNER JOIN PAYMENTS pay   ON pay.ORDER_ID  = o.ORDER_ID
+INNER JOIN DELIVERIES d   ON d.ORDER_ID    = o.ORDER_ID
+ORDER BY o.CREATED_AT DESC, oi.ORDER_ITEM_ID;
+
+-- Q4: Low-stock and out-of-stock products requiring farmer restock
+SELECT
+    p.SKU,
+    p.PRODUCT_NAME,
+    f.FARM_NAME,
+    u.EMAIL AS FARMER_EMAIL,
+    i.QUANTITY_AVAILABLE,
+    i.REORDER_LEVEL,
+    (i.REORDER_LEVEL - i.QUANTITY_AVAILABLE) AS SHORTAGE_QTY
+FROM INVENTORY i
+INNER JOIN PRODUCTS p ON p.PRODUCT_ID = i.PRODUCT_ID
+INNER JOIN FARMERS f  ON f.FARMER_ID  = p.FARMER_ID
+INNER JOIN USERS u    ON u.USER_ID    = f.USER_ID
+WHERE i.QUANTITY_AVAILABLE <= i.REORDER_LEVEL
+ORDER BY i.QUANTITY_AVAILABLE ASC;
+
+-- Q5: Customer wishlist items joined with live product pricing and stock availability
+SELECT
+    u.FULL_NAME AS CUSTOMER_NAME,
+    p.PRODUCT_NAME,
+    c.CATEGORY_NAME,
+    p.PRICE,
+    i.QUANTITY_AVAILABLE,
+    wi.ADDED_AT
+FROM WISHLISTS w
+INNER JOIN USERS u          ON u.USER_ID     = w.USER_ID
+INNER JOIN WISHLIST_ITEMS wi ON wi.WISHLIST_ID = w.WISHLIST_ID
+INNER JOIN PRODUCTS p       ON p.PRODUCT_ID  = wi.PRODUCT_ID
+INNER JOIN CATEGORIES c     ON c.CATEGORY_ID = p.CATEGORY_ID
+INNER JOIN INVENTORY i      ON i.PRODUCT_ID  = p.PRODUCT_ID
+ORDER BY wi.ADDED_AT DESC;
+
+-- Q6: Complete stock movement audit trail with product, order & actor info
+SELECT
+    sl.LOG_ID,
+    p.SKU,
+    p.PRODUCT_NAME,
+    sl.CHANGE_TYPE,
+    sl.PREVIOUS_QTY,
+    sl.QUANTITY_DELTA,
+    sl.NEW_QTY,
+    o.ORDER_NUMBER,
+    u.FULL_NAME AS CHANGED_BY_USER,
+    sl.NOTES,
+    sl.CREATED_AT
+FROM STOCK_LOGS sl
+INNER JOIN PRODUCTS p ON p.PRODUCT_ID = sl.PRODUCT_ID
+LEFT JOIN ORDERS o    ON o.ORDER_ID   = sl.REFERENCE_ORDER_ID
+LEFT JOIN USERS u     ON u.USER_ID    = sl.CHANGED_BY
+ORDER BY sl.LOG_ID DESC;
+
+-- Q7: Top-selling organic products ranked by revenue
+SELECT
+    p.PRODUCT_ID,
+    p.PRODUCT_NAME,
+    c.CATEGORY_NAME,
+    SUM(oi.QUANTITY)              AS TOTAL_QTY_SOLD,
+    ROUND(SUM(oi.LINE_TOTAL), 2)  AS TOTAL_REVENUE
+FROM ORDER_ITEMS oi
+INNER JOIN ORDERS o     ON o.ORDER_ID    = oi.ORDER_ID
+INNER JOIN PRODUCTS p   ON p.PRODUCT_ID  = oi.PRODUCT_ID
+INNER JOIN CATEGORIES c ON c.CATEGORY_ID = p.CATEGORY_ID
+WHERE o.ORDER_STATUS <> 'CANCELLED'
+GROUP BY p.PRODUCT_ID, p.PRODUCT_NAME, c.CATEGORY_NAME
+ORDER BY TOTAL_REVENUE DESC;
+
+-- Q8: Admin moderation queue (Pending farmers and pending products)
+SELECT
+    'FARMER_VERIFICATION' AS QUEUE_TYPE,
+    f.FARMER_ID           AS ENTITY_ID,
+    f.FARM_NAME           AS ITEM_TITLE,
+    u.FULL_NAME           AS SUBMITTED_BY,
+    f.CREATED_AT
+FROM FARMERS f
+INNER JOIN USERS u ON u.USER_ID = f.USER_ID
+WHERE f.VERIFICATION_STATUS = 'PENDING'
+UNION ALL
+SELECT
+    'PRODUCT_APPROVAL'    AS QUEUE_TYPE,
+    p.PRODUCT_ID          AS ENTITY_ID,
+    p.PRODUCT_NAME        AS ITEM_TITLE,
+    f.FARM_NAME           AS SUBMITTED_BY,
+    p.CREATED_AT
+FROM PRODUCTS p
+INNER JOIN FARMERS f ON f.FARMER_ID = p.FARMER_ID
+WHERE p.APPROVAL_STATUS = 'PENDING'
+ORDER BY CREATED_AT ASC;
