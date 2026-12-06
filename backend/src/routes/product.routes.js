@@ -2,9 +2,18 @@ const express = require('express');
 const productController = require('../controllers/productController');
 const { authenticate, optionalAuthenticate } = require('../middleware/authMiddleware');
 const { authorizeRoles } = require('../middleware/roleMiddleware');
+const { uploadProductImage } = require('../middleware/uploadMiddleware');
 const { validateRequest, validatePositiveIntParam } = require('../middleware/validateMiddleware');
 
 const router = express.Router();
+
+router.post(
+  '/upload-image',
+  authenticate,
+  authorizeRoles('FARMER', 'ADMIN'),
+  uploadProductImage.single('image'),
+  productController.uploadImage
+);
 
 router.get('/', optionalAuthenticate, productController.listProducts);
 router.get('/:id', optionalAuthenticate, validatePositiveIntParam('id'), productController.getProductById);
@@ -36,6 +45,14 @@ router.patch(
     { field: 'productName', required: false, type: 'string', minLength: 2 },
   ]),
   productController.updateProduct
+);
+
+router.delete(
+  '/:id',
+  authenticate,
+  authorizeRoles('FARMER', 'ADMIN'),
+  validatePositiveIntParam('id'),
+  productController.deleteProduct
 );
 
 module.exports = router;

@@ -39,4 +39,17 @@ router.patch(
   adminController.updateUserStatus
 );
 
+router.get('/deliveries', adminController.listDeliveries);
+
+router.patch(
+  '/deliveries/:orderId',
+  validatePositiveIntParam('orderId'),
+  validateRequest([
+    { field: 'courierName', required: false, type: 'string', minLength: 2 },
+    { field: 'estimatedDeliveryDate', required: false, type: 'string' },
+    { field: 'notes', required: false, type: 'string' },
+  ]),
+  adminController.updateDelivery
+);
+
 module.exports = router;

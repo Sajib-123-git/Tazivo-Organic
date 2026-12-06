@@ -9,7 +9,6 @@ export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const redirectTo = location.state?.from || '/dashboard';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -21,8 +20,16 @@ export default function LoginPage() {
     setSubmitting(true);
     setError('');
     try {
-      await login({ email: email.trim(), password });
-      navigate(redirectTo, { replace: true });
+      const session = await login({ email: email.trim(), password });
+      if (location.state?.from) {
+        navigate(location.state.from, { replace: true });
+      } else if (session?.user?.ROLE_NAME === 'ADMIN') {
+        navigate('/admin/dashboard', { replace: true });
+      } else if (session?.user?.ROLE_NAME === 'FARMER') {
+        navigate('/farmer/dashboard', { replace: true });
+      } else {
+        navigate('/dashboard', { replace: true });
+      }
     } catch (err) {
       setError(getApiErrorMessage(err, 'Invalid email or password.'));
     } finally {

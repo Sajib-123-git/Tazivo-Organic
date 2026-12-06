@@ -7,6 +7,8 @@ const { validateRequest, validatePositiveIntParam } = require('../middleware/val
 const router = express.Router();
 
 router.get('/', farmerController.listFarmers);
+router.get('/me/dashboard', authenticate, authorizeRoles('FARMER'), farmerController.getMyDashboard);
+router.get('/me/sales', authenticate, authorizeRoles('FARMER'), farmerController.getMySalesHistory);
 router.get('/:id', validatePositiveIntParam('id'), farmerController.getFarmerById);
 
 router.post(

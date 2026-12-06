@@ -8,11 +8,13 @@ async function getDashboardStats() {
   const sql = `
     SELECT
       (SELECT COUNT(*) FROM USERS) AS TOTAL_USERS,
+      (SELECT COUNT(*) FROM USERS u JOIN ROLES r ON r.ROLE_ID = u.ROLE_ID WHERE r.ROLE_NAME = 'CUSTOMER') AS TOTAL_CUSTOMERS,
       (SELECT COUNT(*) FROM FARMERS WHERE VERIFICATION_STATUS = 'PENDING') AS PENDING_FARMERS,
       (SELECT COUNT(*) FROM PRODUCTS WHERE APPROVAL_STATUS = 'PENDING') AS PENDING_PRODUCTS,
       (SELECT COUNT(*) FROM ORDERS) AS TOTAL_ORDERS,
       (SELECT NVL(SUM(TOTAL_AMOUNT), 0) FROM ORDERS WHERE ORDER_STATUS <> 'CANCELLED') AS GROSS_REVENUE,
-      (SELECT COUNT(*) FROM VW_INVENTORY_HEALTH WHERE STOCK_STATUS IN ('LOW_STOCK', 'OUT_OF_STOCK')) AS LOW_STOCK_ALERTS
+      (SELECT COUNT(*) FROM VW_INVENTORY_HEALTH WHERE STOCK_STATUS IN ('LOW_STOCK', 'OUT_OF_STOCK')) AS LOW_STOCK_ALERTS,
+      (SELECT COUNT(*) FROM COMPLAINTS WHERE STATUS IN ('OPEN', 'IN_REVIEW')) AS OPEN_COMPLAINTS
     FROM DUAL
   `;
   const result = await executeQuery(sql);
@@ -87,8 +89,49 @@ async function getSalesReport({ startDate, endDate } = {}) {
   }
 }
 
+async function findAllDeliveries({ status } = {}) {
+  const binds = {};
+  const whereClause = status ? 'WHERE d.DELIVERY_STATUS = :status' : '';
+  if (status) {
+    binds.status = status.toUpperCase();
+  }
+  const sql = `
+    SELECT d.DELIVERY_ID, d.ORDER_ID, o.ORDER_NUMBER, u.FULL_NAME AS CUSTOMER_NAME,
+           o.SHIPPING_SNAPSHOT, d.TRACKING_CODE, d.DELIVERY_STATUS, d.COURIER_NAME,
+           d.ESTIMATED_DELIVERY_DATE, d.DISPATCHED_AT, d.DELIVERED_AT, d.NOTES, d.UPDATED_AT
+    FROM DELIVERIES d
+    JOIN ORDERS o ON o.ORDER_ID = d.ORDER_ID
+    JOIN USERS u  ON u.USER_ID  = o.CUSTOMER_ID
+    ${whereClause}
+    ORDER BY d.DELIVERY_ID DESC
+  `;
+  const result = await executeQuery(sql, binds);
+  return result.rows;
+}
+
+async function updateDeliveryMetadata(orderId, { courierName, estimatedDeliveryDate, adminUserId, notes }) {
+  const sql = `
+    UPDATE DELIVERIES
+    SET COURIER_NAME            = COALESCE(:courierName, COURIER_NAME),
+        ESTIMATED_DELIVERY_DATE = COALESCE(TO_DATE(:estimatedDeliveryDate, 'YYYY-MM-DD'), ESTIMATED_DELIVERY_DATE),
+        UPDATED_BY              = :adminUserId,
+        NOTES                   = COALESCE(:notes, NOTES)
+    WHERE ORDER_ID = :orderId
+  `;
+  const result = await executeQuery(sql, {
+    orderId,
+    courierName: courierName ?? null,
+    estimatedDeliveryDate: estimatedDeliveryDate || null,
+    adminUserId,
+    notes: notes ?? null,
+  });
+  return result.rowsAffected;
+}
+
 module.exports = {
   getDashboardStats,
   getPendingModerationQueue,
   getSalesReport,
+  findAllDeliveries,
+  updateDeliveryMetadata,
 };

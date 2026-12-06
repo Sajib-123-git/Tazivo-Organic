@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { MapPin, Package, ShoppingBag, User } from 'lucide-react';
+import { MapPin, MessageSquareWarning, Package, ShoppingBag, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { updateMyProfile } from '../services/authService';
 import { addUserAddress, fetchOrders, fetchUserAddresses } from '../services/customerService';
+import { createComplaint, fetchComplaints } from '../services/dashboardService';
 import { getApiErrorMessage } from '../services/apiClient';
 import { formatDate, formatPrice } from '../utils/formatters';
 import AlertBanner from '../components/common/AlertBanner';
@@ -16,6 +17,9 @@ export default function CustomerDashboardPage() {
 
   const [addresses, setAddresses] = useState([]);
   const [orders, setOrders] = useState([]);
+  const [complaints, setComplaints] = useState([]);
+  const [complaintForm, setComplaintForm] = useState({ subject: '', description: '', priority: 'MEDIUM', orderId: '' });
+  const [savingComplaint, setSavingComplaint] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
@@ -46,13 +50,15 @@ export default function CustomerDashboardPage() {
       setLoading(true);
       setError('');
       try {
-        const [addrList, orderList] = await Promise.all([
+        const [addrList, orderList, compList] = await Promise.all([
           fetchUserAddresses(user.USER_ID),
           fetchOrders(),
+          fetchComplaints(),
         ]);
         if (active) {
           setAddresses(addrList);
           setOrders(orderList);
+          setComplaints(compList);
         }
       } catch (err) {
         if (active) setError(getApiErrorMessage(err, 'Failed to load dashboard data.'));
@@ -103,6 +109,28 @@ export default function CustomerDashboardPage() {
       setError(getApiErrorMessage(err));
     } finally {
       setSavingAddr(false);
+    }
+  };
+
+  const handleSubmitComplaint = async (e) => {
+    e.preventDefault();
+    setSavingComplaint(true);
+    setError('');
+    setSuccessMsg('');
+    try {
+      const created = await createComplaint({
+        subject: complaintForm.subject,
+        description: complaintForm.description,
+        priority: complaintForm.priority,
+        orderId: complaintForm.orderId ? Number(complaintForm.orderId) : undefined,
+      });
+      setComplaints((prev) => [created, ...prev]);
+      setComplaintForm({ subject: '', description: '', priority: 'MEDIUM', orderId: '' });
+      setSuccessMsg('Complaint submitted to Tazivo Support.');
+    } catch (err) {
+      setError(getApiErrorMessage(err));
+    } finally {
+      setSavingComplaint(false);
     }
   };
 
@@ -278,9 +306,12 @@ export default function CustomerDashboardPage() {
             </div>
 
             <div className="card card-body">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                 <h2 style={{ fontSize: '1.35rem', margin: 0 }}>Recent Orders</h2>
-                <Link to="/shop" className="btn btn-outline btn-sm">Continue Shopping</Link>
+                <div style={{ display: 'flex', gap: '0.5rem' }}>
+                  <Link to="/orders" className="btn btn-outline btn-sm">View All Orders</Link>
+                  <Link to="/shop" className="btn btn-primary btn-sm">Continue Shopping</Link>
+                </div>
               </div>
 
               {orders.length === 0 ? (
@@ -296,6 +327,7 @@ export default function CustomerDashboardPage() {
                         <th style={{ padding: '0.65rem' }}>Total</th>
                         <th style={{ padding: '0.65rem' }}>Payment</th>
                         <th style={{ padding: '0.65rem' }}>Delivery Status</th>
+                        <th style={{ padding: '0.65rem' }}>Action</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -313,12 +345,108 @@ export default function CustomerDashboardPage() {
                           <td style={{ padding: '0.65rem' }}>
                             <span className="badge badge-green">{ord.DELIVERY_STATUS || ord.ORDER_STATUS}</span>
                           </td>
+                          <td style={{ padding: '0.65rem' }}>
+                            <Link to={`/orders/${ord.ORDER_ID}`} className="btn btn-outline btn-sm">
+                              Track
+                            </Link>
+                          </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
               )}
+            </div>
+
+            <div className="grid-2" style={{ alignItems: 'start' }}>
+              <form className="card card-body" onSubmit={handleSubmitComplaint}>
+                <h2 style={{ fontSize: '1.3rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <MessageSquareWarning size={18} color="#2d6a4f" /> Submit a Complaint or Support Request
+                </h2>
+                <div className="grid-2" style={{ gap: '0 0.75rem' }}>
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="comp-order">Related Order (Optional)</label>
+                    <select
+                      id="comp-order"
+                      className="select"
+                      value={complaintForm.orderId}
+                      onChange={(e) => setComplaintForm((p) => ({ ...p, orderId: e.target.value }))}
+                    >
+                      <option value="">General Inquiry</option>
+                      {orders.map((o) => (
+                        <option key={o.ORDER_ID} value={o.ORDER_ID}>
+                          {o.ORDER_NUMBER}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="comp-prio">Priority</label>
+                    <select
+                      id="comp-prio"
+                      className="select"
+                      value={complaintForm.priority}
+                      onChange={(e) => setComplaintForm((p) => ({ ...p, priority: e.target.value }))}
+                    >
+                      <option value="LOW">LOW</option>
+                      <option value="MEDIUM">MEDIUM</option>
+                      <option value="HIGH">HIGH</option>
+                    </select>
+                  </div>
+                </div>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="comp-subj">Subject</label>
+                  <input
+                    id="comp-subj"
+                    className="input"
+                    required
+                    minLength={4}
+                    value={complaintForm.subject}
+                    onChange={(e) => setComplaintForm((p) => ({ ...p, subject: e.target.value }))}
+                    placeholder="Issue summary..."
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="comp-desc">Details</label>
+                  <textarea
+                    id="comp-desc"
+                    className="textarea"
+                    rows={3}
+                    required
+                    minLength={8}
+                    value={complaintForm.description}
+                    onChange={(e) => setComplaintForm((p) => ({ ...p, description: e.target.value }))}
+                    placeholder="Describe the issue..."
+                  />
+                </div>
+                <button type="submit" className="btn btn-primary btn-sm" disabled={savingComplaint}>
+                  {savingComplaint ? 'Submitting...' : 'Submit Complaint'}
+                </button>
+              </form>
+
+              <div className="card card-body">
+                <h2 style={{ fontSize: '1.3rem', marginBottom: '1rem' }}>My Support Tickets</h2>
+                {complaints.length === 0 ? (
+                  <AlertBanner type="info" message="No support complaints submitted." />
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                    {complaints.map((c) => (
+                      <div key={c.COMPLAINT_ID} style={{ padding: '0.8rem', border: '1px solid var(--border)', borderRadius: '10px', fontSize: '0.88rem' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.3rem' }}>
+                          <strong>{c.SUBJECT}</strong>
+                          <span className="badge badge-amber">{c.STATUS}</span>
+                        </div>
+                        <div style={{ color: 'var(--text-secondary)' }}>{c.DESCRIPTION}</div>
+                        {c.ADMIN_RESPONSE && (
+                          <div style={{ marginTop: '0.4rem', color: 'var(--green-800)', fontWeight: 500 }}>
+                            Admin Response: {c.ADMIN_RESPONSE}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         )}

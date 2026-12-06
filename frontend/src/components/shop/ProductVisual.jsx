@@ -4,7 +4,12 @@ import { Sprout } from 'lucide-react';
 export default function ProductVisual({ imageUrl, altText, categoryName, height = 190 }) {
   const [imgFailed, setImgFailed] = useState(false);
 
-  const showImg = Boolean(imageUrl) && !imgFailed && (imageUrl.startsWith('http://') || imageUrl.startsWith('https://'));
+  const showImg =
+    Boolean(imageUrl) &&
+    !imgFailed &&
+    (imageUrl.startsWith('http://') ||
+      imageUrl.startsWith('https://') ||
+      imageUrl.startsWith('/uploads/'));
 
   return (
     <div className="product-visual" style={{ height }}>

@@ -44,6 +44,19 @@ async function getSalesReport(dateRange) {
   return adminRepo.getSalesReport(dateRange);
 }
 
+async function listDeliveries(filters) {
+  return adminRepo.findAllDeliveries(filters);
+}
+
+async function updateDeliveryMetadata(orderId, payload) {
+  const affected = await adminRepo.updateDeliveryMetadata(orderId, payload);
+  if (!affected) {
+    throw new AppError('Delivery record not found for order', 404);
+  }
+  const all = await adminRepo.findAllDeliveries();
+  return all.find((d) => d.ORDER_ID === Number(orderId));
+}
+
 module.exports = {
   getDashboard,
   getPendingApprovals,
@@ -51,4 +64,6 @@ module.exports = {
   decideProductApproval,
   updateUserStatus,
   getSalesReport,
+  listDeliveries,
+  updateDeliveryMetadata,
 };

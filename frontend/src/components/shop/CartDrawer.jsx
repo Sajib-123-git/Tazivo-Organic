@@ -16,7 +16,6 @@ export default function CartDrawer() {
     closeDrawer,
     updateQuantity,
     removeFromCart,
-    clearAll,
   } = useCart();
 
   if (!isDrawerOpen) return null;
@@ -129,16 +128,16 @@ export default function CartDrawer() {
               </strong>
             </div>
             <div style={{ display: 'flex', gap: '0.6rem' }}>
-              <button type="button" className="btn btn-outline btn-sm" onClick={clearAll}>
-                Clear
-              </button>
+              <Link to="/cart" className="btn btn-outline btn-sm" onClick={closeDrawer}>
+                View Cart
+              </Link>
               <Link
-                to="/dashboard"
+                to="/checkout"
                 className="btn btn-primary"
                 style={{ flex: 1 }}
                 onClick={closeDrawer}
               >
-                View Cart in Dashboard
+                Proceed to Checkout
               </Link>
             </div>
           </div>

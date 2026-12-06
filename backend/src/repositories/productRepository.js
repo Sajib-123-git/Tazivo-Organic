@@ -204,10 +204,31 @@ async function updateProductApproval(productId, { status, rejectionReason, admin
   return result.rowsAffected;
 }
 
+async function deleteProductById(productId) {
+  const orderRef = await executeQuery(
+    `SELECT COUNT(*) AS CNT FROM ORDER_ITEMS WHERE PRODUCT_ID = :productId`,
+    { productId }
+  );
+  const orderCount = orderRef.rows[0]?.CNT || 0;
+
+  if (orderCount > 0) {
+    // Preserve financial order history by soft-deactivating ordered products
+    const res = await executeQuery(
+      `UPDATE PRODUCTS SET IS_ACTIVE = 0 WHERE PRODUCT_ID = :productId`,
+      { productId }
+    );
+    return { rowsAffected: res.rowsAffected, softDeactivated: true };
+  }
+
+  const res = await executeQuery(`DELETE FROM PRODUCTS WHERE PRODUCT_ID = :productId`, { productId });
+  return { rowsAffected: res.rowsAffected, softDeactivated: false };
+}
+
 module.exports = {
   findProducts,
   findProductById,
   createProductWithInventory,
   updateProduct,
   updateProductApproval,
+  deleteProductById,
 };

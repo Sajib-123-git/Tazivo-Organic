@@ -53,7 +53,7 @@ export default function RegisterPage() {
           password: form.password,
         });
       }
-      navigate('/dashboard', { replace: true });
+      navigate(role === 'FARMER' ? '/farmer/dashboard' : '/dashboard', { replace: true });
     } catch (err) {
       setError(getApiErrorMessage(err, 'Registration failed. Please check your details.'));
     } finally {

@@ -13,6 +13,7 @@ const cartRoutes = require('./cart.routes');
 const orderRoutes = require('./order.routes');
 const paymentRoutes = require('./payment.routes');
 const reviewRoutes = require('./review.routes');
+const complaintRoutes = require('./complaint.routes');
 const adminRoutes = require('./admin.routes');
 
 const router = express.Router();
@@ -42,6 +43,7 @@ router.use('/cart', cartRoutes);
 router.use('/orders', orderRoutes);
 router.use('/payments', paymentRoutes);
 router.use('/reviews', reviewRoutes);
+router.use('/complaints', complaintRoutes);
 router.use('/admin', adminRoutes);
 
 module.exports = router;

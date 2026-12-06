@@ -56,7 +56,10 @@ test.before(async () => {
 
 test.after(async () => {
   try {
-    if (state.reviewId) {
+    if (state.userId) {
+    await db.executeQuery(`DELETE FROM COMPLAINTS WHERE USER_ID = :userId`, { userId: state.userId });
+  }
+  if (state.reviewId) {
       await db.executeQuery(`DELETE FROM REVIEWS WHERE REVIEW_ID = :id`, { id: state.reviewId });
     }
     for (const oid of [state.orderId, state.cancelOrderId].filter(Boolean)) {
@@ -229,15 +232,34 @@ test('6. Cart, Orders, Payments, Delivery Tracking & Verified Reviews end-to-end
   assert.equal(addCart.status, 201);
   assert.equal(addCart.body.data.subtotal, 360);
 
-  const orderRes = await api(
-    'POST',
-    '/orders',
-    { addressId: state.addressId, paymentMethod: 'COD', deliveryFee: 60 },
-    state.customerToken
-  );
+  const idempotencyKey = `test-idem-${Date.now()}`;
+  const res = await fetch(`${baseUrl}/orders`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${state.customerToken}`,
+      'X-Idempotency-Key': idempotencyKey,
+    },
+    body: JSON.stringify({ addressId: state.addressId, paymentMethod: 'COD', deliveryFee: 60 }),
+  });
+  const orderRes = { status: res.status, body: await res.json() };
   assert.equal(orderRes.status, 201);
   assert.equal(orderRes.body.data.TOTAL_AMOUNT, 420);
   state.orderId = orderRes.body.data.ORDER_ID;
+
+  // Retrying the exact same idempotency key must NOT create a duplicate order or deduct stock again
+  const dupRes = await fetch(`${baseUrl}/orders`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${state.customerToken}`,
+      'X-Idempotency-Key': idempotencyKey,
+    },
+    body: JSON.stringify({ addressId: state.addressId, paymentMethod: 'COD', deliveryFee: 60 }),
+  });
+  const dupBody = await dupRes.json();
+  assert.equal(dupRes.status, 200);
+  assert.equal(dupBody.data.ORDER_ID, state.orderId);
 
   // Farmer marks PACKED; Admin marks DELIVERED
   const packed = await api(
@@ -311,4 +333,70 @@ test('7. Admin Dashboard, Pending Queue & Sales Report endpoints return Oracle a
   assert.ok(dash.body.data.TOTAL_ORDERS >= 1);
   assert.equal(pending.status, 200);
   assert.equal(sales.status, 200);
+
+  // Farmer dashboard, sales history, deliveries, complaints & product delete/soft-deactivate
+  const [farmerDash, farmerSales, adminDel] = await Promise.all([
+    api('GET', '/farmers/me/dashboard', null, state.farmerToken),
+    api('GET', '/farmers/me/sales', null, state.farmerToken),
+    api('GET', '/admin/deliveries', null, state.adminToken),
+  ]);
+  assert.equal(farmerDash.status, 200);
+  assert.ok(farmerDash.body.data.stats.GROSS_REVENUE >= 360);
+  assert.equal(farmerSales.status, 200);
+  assert.ok(farmerSales.body.data.length >= 1);
+  assert.equal(adminDel.status, 200);
+  assert.ok(adminDel.body.data.length >= 1);
+
+  // Customer submits complaint; Customer cannot resolve; Admin resolves
+  const compRes = await api(
+    'POST',
+    '/complaints',
+    {
+      orderId: state.orderId,
+      subject: 'Late afternoon delivery inquiry',
+      description: 'Checking packaging seal details on order.',
+      priority: 'LOW',
+    },
+    state.customerToken
+  );
+  assert.equal(compRes.status, 201);
+  const compId = compRes.body.data.COMPLAINT_ID;
+
+  const custResolveAttempt = await api(
+    'PATCH',
+    `/complaints/${compId}`,
+    { status: 'RESOLVED' },
+    state.customerToken
+  );
+  assert.equal(custResolveAttempt.status, 403);
+
+  const adminResolve = await api(
+    'PATCH',
+    `/complaints/${compId}`,
+    { status: 'RESOLVED', adminResponse: 'Verified with courier partner.' },
+    state.adminToken
+  );
+  assert.equal(adminResolve.status, 200);
+  assert.equal(adminResolve.body.data.STATUS, 'RESOLVED');
+
+  // Product image upload test (1x1 PNG)
+  const pngBytes = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+    'base64'
+  );
+  const form = new FormData();
+  form.append('image', new Blob([pngBytes], { type: 'image/png' }), 'test.png');
+  const uploadRes = await fetch(`${baseUrl}/products/upload-image`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${state.farmerToken}` },
+    body: form,
+  });
+  const uploadJson = await uploadRes.json();
+  assert.equal(uploadRes.status, 201);
+  assert.ok(uploadJson.data.imageUrl.startsWith('/uploads/products/'));
+
+  // Soft-deactivate product that has existing orders
+  const delRes = await api('DELETE', `/products/${state.productId}`, null, state.farmerToken);
+  assert.equal(delRes.status, 200);
+  assert.equal(delRes.body.data.softDeactivated, true);
 });

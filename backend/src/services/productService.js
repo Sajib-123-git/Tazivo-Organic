@@ -43,9 +43,18 @@ async function updateProduct(productId, payload) {
   return productRepo.findProductById(productId);
 }
 
+async function deleteProduct(productId) {
+  const result = await productRepo.deleteProductById(productId);
+  if (!result.rowsAffected) {
+    throw new AppError('Product not found', 404);
+  }
+  return result;
+}
+
 module.exports = {
   listProducts,
   getProductById,
   createProduct,
   updateProduct,
+  deleteProduct,
 };

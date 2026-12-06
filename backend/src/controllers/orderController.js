@@ -4,11 +4,24 @@ const { sendSuccess } = require('../utils/response');
 const orderService = require('../services/orderService');
 
 const placeOrder = asyncHandler(async (req, res) => {
-  const order = await orderService.placeOrder({
-    ...req.body,
-    customerId: req.user.userId,
+  const idempotencyKey =
+    req.get('X-Idempotency-Key') || req.body.idempotencyKey || null;
+
+  const { order, duplicatePrevented } = await orderService.placeOrder(
+    {
+      ...req.body,
+      customerId: req.user.userId,
+    },
+    idempotencyKey
+  );
+
+  sendSuccess(res, {
+    statusCode: duplicatePrevented ? 200 : 201,
+    message: duplicatePrevented
+      ? 'Duplicate order submission prevented; returning existing order'
+      : 'Order placed successfully',
+    data: order,
   });
-  sendSuccess(res, { statusCode: 201, message: 'Order placed successfully', data: order });
 });
 
 const listOrders = asyncHandler(async (req, res) => {

@@ -116,6 +116,40 @@ async function updateFarmerApproval(farmerId, { status, adminUserId }) {
   return result.rowsAffected;
 }
 
+async function getFarmerDashboardStats(farmerId) {
+  const sql = `
+    SELECT
+      (SELECT COUNT(*) FROM PRODUCTS WHERE FARMER_ID = :farmerId) AS TOTAL_PRODUCTS,
+      (SELECT COUNT(*) FROM PRODUCTS WHERE FARMER_ID = :farmerId AND APPROVAL_STATUS = 'APPROVED') AS APPROVED_PRODUCTS,
+      (SELECT COUNT(*) FROM PRODUCTS WHERE FARMER_ID = :farmerId AND APPROVAL_STATUS = 'PENDING') AS PENDING_PRODUCTS,
+      (SELECT COUNT(*) FROM PRODUCTS WHERE FARMER_ID = :farmerId AND APPROVAL_STATUS = 'REJECTED') AS REJECTED_PRODUCTS,
+      (SELECT COUNT(*) FROM INVENTORY i JOIN PRODUCTS p ON p.PRODUCT_ID = i.PRODUCT_ID
+        WHERE p.FARMER_ID = :farmerId AND i.QUANTITY_AVAILABLE <= i.REORDER_LEVEL) AS LOW_STOCK_COUNT,
+      (SELECT COUNT(DISTINCT oi.ORDER_ID) FROM ORDER_ITEMS oi WHERE oi.FARMER_ID = :farmerId) AS TOTAL_ORDERS,
+      FN_GET_FARMER_REVENUE(:farmerId) AS GROSS_REVENUE
+    FROM DUAL
+  `;
+  const result = await executeQuery(sql, { farmerId });
+  return result.rows[0];
+}
+
+async function findFarmerSalesHistory(farmerId) {
+  const sql = `
+    SELECT oi.ORDER_ITEM_ID, oi.ORDER_ID, o.ORDER_NUMBER, o.ORDER_STATUS,
+           o.CREATED_AT AS ORDER_DATE, p.PRODUCT_ID, p.PRODUCT_NAME, p.SKU, p.UNIT,
+           oi.QUANTITY, oi.UNIT_PRICE, oi.LINE_TOTAL,
+           pay.PAYMENT_METHOD, pay.PAYMENT_STATUS
+    FROM ORDER_ITEMS oi
+    JOIN ORDERS o    ON o.ORDER_ID    = oi.ORDER_ID
+    JOIN PRODUCTS p  ON p.PRODUCT_ID  = oi.PRODUCT_ID
+    LEFT JOIN PAYMENTS pay ON pay.ORDER_ID = o.ORDER_ID
+    WHERE oi.FARMER_ID = :farmerId
+    ORDER BY o.CREATED_AT DESC, oi.ORDER_ITEM_ID DESC
+  `;
+  const result = await executeQuery(sql, { farmerId });
+  return result.rows;
+}
+
 module.exports = {
   findAllFarmers,
   findFarmerById,
@@ -123,4 +157,6 @@ module.exports = {
   createFarmer,
   updateFarmer,
   updateFarmerApproval,
+  getFarmerDashboardStats,
+  findFarmerSalesHistory,
 };

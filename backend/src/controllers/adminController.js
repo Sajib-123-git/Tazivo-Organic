@@ -42,6 +42,19 @@ const getSalesReport = asyncHandler(async (req, res) => {
   sendSuccess(res, { data: report });
 });
 
+const listDeliveries = asyncHandler(async (req, res) => {
+  const deliveries = await adminService.listDeliveries({ status: req.query.status });
+  sendSuccess(res, { data: deliveries });
+});
+
+const updateDelivery = asyncHandler(async (req, res) => {
+  const updated = await adminService.updateDeliveryMetadata(Number(req.params.orderId), {
+    ...req.body,
+    adminUserId: req.user.userId,
+  });
+  sendSuccess(res, { message: 'Delivery details updated', data: updated });
+});
+
 module.exports = {
   getDashboard,
   getPendingApprovals,
@@ -49,4 +62,6 @@ module.exports = {
   decideProductApproval,
   updateUserStatus,
   getSalesReport,
+  listDeliveries,
+  updateDelivery,
 };

@@ -1,5 +1,5 @@
-import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
-import { AuthProvider } from './context/AuthContext';
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import Navbar from './components/common/Navbar';
 import Footer from './components/common/Footer';
@@ -15,6 +15,19 @@ import ContactPage from './pages/ContactPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import CustomerDashboardPage from './pages/CustomerDashboardPage';
+import CartPage from './pages/customer/CartPage';
+import CheckoutPage from './pages/customer/CheckoutPage';
+import OrdersPage from './pages/customer/OrdersPage';
+import OrderTrackingPage from './pages/customer/OrderTrackingPage';
+import FarmerDashboardPage from './pages/farmer/FarmerDashboardPage';
+import AdminDashboardPage from './pages/admin/AdminDashboardPage';
+
+function RoleDashboardRouter() {
+  const { user } = useAuth();
+  if (user?.ROLE_NAME === 'ADMIN') return <Navigate to="/admin/dashboard" replace />;
+  if (user?.ROLE_NAME === 'FARMER') return <Navigate to="/farmer/dashboard" replace />;
+  return <CustomerDashboardPage />;
+}
 
 function NotFoundPage() {
   return (
@@ -50,11 +63,52 @@ export default function App() {
                 <Route path="/contact" element={<ContactPage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />
+                <Route path="/cart" element={<CartPage />} />
+                <Route
+                  path="/checkout"
+                  element={
+                    <ProtectedRoute allowedRoles={['CUSTOMER']}>
+                      <CheckoutPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/orders"
+                  element={
+                    <ProtectedRoute allowedRoles={['CUSTOMER']}>
+                      <OrdersPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/orders/:id"
+                  element={
+                    <ProtectedRoute allowedRoles={['CUSTOMER']}>
+                      <OrderTrackingPage />
+                    </ProtectedRoute>
+                  }
+                />
                 <Route
                   path="/dashboard"
                   element={
                     <ProtectedRoute>
-                      <CustomerDashboardPage />
+                      <RoleDashboardRouter />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/farmer/dashboard"
+                  element={
+                    <ProtectedRoute allowedRoles={['FARMER']}>
+                      <FarmerDashboardPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/admin/dashboard"
+                  element={
+                    <ProtectedRoute allowedRoles={['ADMIN']}>
+                      <AdminDashboardPage />
                     </ProtectedRoute>
                   }
                 />

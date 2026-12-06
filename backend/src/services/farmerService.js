@@ -35,9 +35,23 @@ async function updateFarmer(farmerId, payload) {
   return farmerRepo.findFarmerById(farmerId);
 }
 
+async function getMyDashboard(farmerId) {
+  const [profile, stats] = await Promise.all([
+    getFarmerById(farmerId),
+    farmerRepo.getFarmerDashboardStats(farmerId),
+  ]);
+  return { profile, stats };
+}
+
+async function getMySalesHistory(farmerId) {
+  return farmerRepo.findFarmerSalesHistory(farmerId);
+}
+
 module.exports = {
   listFarmers,
   getFarmerById,
   createFarmer,
   updateFarmer,
+  getMyDashboard,
+  getMySalesHistory,
 };

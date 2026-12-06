@@ -12,6 +12,9 @@ build/
 # Oracle / Docker local volumes (if bind-mounted)
 oradata/
 
+# Uploaded media files
+backend/uploads/
+
 # IDE / OS
 .vscode/
 .idea/

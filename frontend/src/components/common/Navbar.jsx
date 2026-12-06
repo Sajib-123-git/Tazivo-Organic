@@ -45,8 +45,23 @@ export default function Navbar() {
             Contact Us
           </NavLink>
           {isAuthenticated && user?.ROLE_NAME === 'CUSTOMER' && (
-            <NavLink to="/dashboard" className="nav-link" onClick={closeMenu}>
-              Dashboard
+            <>
+              <NavLink to="/orders" className="nav-link" onClick={closeMenu}>
+                Orders
+              </NavLink>
+              <NavLink to="/dashboard" className="nav-link" onClick={closeMenu}>
+                Dashboard
+              </NavLink>
+            </>
+          )}
+          {isAuthenticated && user?.ROLE_NAME === 'FARMER' && (
+            <NavLink to="/farmer/dashboard" className="nav-link" onClick={closeMenu}>
+              Farmer Dashboard
+            </NavLink>
+          )}
+          {isAuthenticated && user?.ROLE_NAME === 'ADMIN' && (
+            <NavLink to="/admin/dashboard" className="nav-link" onClick={closeMenu}>
+              Admin Console
             </NavLink>
           )}
         </nav>

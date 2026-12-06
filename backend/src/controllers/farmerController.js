@@ -30,9 +30,27 @@ const updateFarmer = asyncHandler(async (req, res) => {
   sendSuccess(res, { message: 'Farmer profile updated', data: farmer });
 });
 
+const getMyDashboard = asyncHandler(async (req, res) => {
+  if (!req.user.farmerId) {
+    throw new AppError('Farmer profile not found for this user', 404);
+  }
+  const dashboard = await farmerService.getMyDashboard(req.user.farmerId);
+  sendSuccess(res, { data: dashboard });
+});
+
+const getMySalesHistory = asyncHandler(async (req, res) => {
+  if (!req.user.farmerId) {
+    throw new AppError('Farmer profile not found for this user', 404);
+  }
+  const sales = await farmerService.getMySalesHistory(req.user.farmerId);
+  sendSuccess(res, { data: sales });
+});
+
 module.exports = {
   listFarmers,
   getFarmerById,
   createFarmer,
   updateFarmer,
+  getMyDashboard,
+  getMySalesHistory,
 };

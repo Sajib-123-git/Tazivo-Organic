@@ -83,9 +83,40 @@ const updateProduct = asyncHandler(async (req, res) => {
   sendSuccess(res, { message: 'Product updated', data: product });
 });
 
+const uploadImage = asyncHandler(async (req, res) => {
+  if (!req.file) {
+    throw new AppError('Please choose an image file to upload', 400);
+  }
+  const imageUrl = `/uploads/products/${req.file.filename}`;
+  sendSuccess(res, {
+    statusCode: 201,
+    message: 'Product image uploaded successfully',
+    data: { imageUrl, filename: req.file.filename },
+  });
+});
+
+const deleteProduct = asyncHandler(async (req, res) => {
+  const productId = Number(req.params.id);
+  const existing = await productService.getProductById(productId);
+
+  if (req.user.role === 'FARMER' && existing.FARMER_ID !== req.user.farmerId) {
+    throw new AppError('Forbidden: you cannot delete another farmer product', 403);
+  }
+
+  const result = await productService.deleteProduct(productId);
+  sendSuccess(res, {
+    message: result.softDeactivated
+      ? 'Product has past orders and was safely deactivated instead of hard-deleted'
+      : 'Product deleted permanently',
+    data: result,
+  });
+});
+
 module.exports = {
   listProducts,
   getProductById,
   createProduct,
   updateProduct,
+  uploadImage,
+  deleteProduct,
 };
