@@ -1,28 +1,25 @@
-# Tazivo Organic — Phase 1 Documentation Index
+# Tazivo Organic — Complete Documentation Index
 
 **Project Title:** Tazivo Organic — Farm-to-Consumer Organic Grocery E-commerce Management System  
-**Phase:** Phase 1 — Project Planning & Architecture  
 **Technology Stack:** React.js + Vite | Node.js + Express.js | Oracle Database Free 26ai (`node-oracledb` Thin Mode) | Docker Desktop
 
 ---
 
-## Documentation Structure
+## Complete Documentation Directory
 
-| Document | File | Purpose |
+| Document | File | Phase |
 | :--- | :--- | :--- |
-| **1. Project Analysis & SRS** | [01-project-analysis-and-srs.md](./01-project-analysis-and-srs.md) | Problem statement, domain analysis, stakeholder/role matrix, complete Software Requirements Specification (SRS), and detailed Functional & Non-Functional Requirements. |
-| **2. System Architecture** | [02-system-architecture.md](./02-system-architecture.md) | Three-tier architecture, component interactions, Oracle Thin Mode connection pooling, JWT + RBAC security design, transaction boundaries, and Docker container topology. |
-| **3. System Diagrams** | [03-diagrams.md](./03-diagrams.md) | Use Case diagrams, Data Flow Diagrams (DFD Level 0 & Level 1), and Activity Diagrams for core workflows. |
-| **4. Scalable Folder Structure** | [04-folder-structure.md](./04-folder-structure.md) | Separated `frontend/`, `backend/`, `database/`, and `docs/` directory layout with module responsibilities. |
-| **5. Development Roadmap** | [05-development-roadmap.md](./05-development-roadmap.md) | Complete 10-phase roadmap detailing deliverables, dependencies, and exit criteria per phase. |
-| **6. Technical Decisions (ADRs)** | [06-technical-decisions.md](./06-technical-decisions.md) | Architecture Decision Records explaining why each technology, pattern, and architectural boundary was chosen. |
-
----
-
-## Architectural Guardrails (Permanent Project Rules)
-
-1. **Oracle Database Free 26ai** running in **Docker Desktop** is the **only primary database** (no MongoDB, MySQL, or SQLite).
-2. **`node-oracledb` Thin Mode** is used for database connectivity (pure JavaScript, zero Oracle Instant Client dependency).
-3. **Strict Separation of Concerns:** `frontend/`, `backend/`, and `database/` reside in distinct top-level directories.
-4. **Role-Based Access Control (RBAC):** Three distinct roles — `Customer`, `Farmer/Supplier`, and `Admin`.
-5. **Phase-Gated Execution:** Application source code and database schemas will be implemented in Phases 2–8 after Phase 1 approval.
+| **1. Project Analysis & SRS** | [01-project-analysis-and-srs.md](./01-project-analysis-and-srs.md) | Phase 1 |
+| **2. System Architecture** | [02-system-architecture.md](./02-system-architecture.md) | Phase 1 |
+| **3. System Diagrams (Use Case, DFD, Activity)** | [03-diagrams.md](./03-diagrams.md) | Phase 1 |
+| **4. Scalable Folder Structure** | [04-folder-structure.md](./04-folder-structure.md) | Phase 1 |
+| **5. 10-Phase Development Roadmap** | [05-development-roadmap.md](./05-development-roadmap.md) | Phase 1 |
+| **6. Technical Decisions (ADRs)** | [06-technical-decisions.md](./06-technical-decisions.md) | Phase 1 |
+| **7. REST API Documentation** | [api-documentation.md](./api-documentation.md) | Phases 3–4 |
+| **8. Oracle PL/SQL & Analytics Guide** | [07-oracle-plsql-analytics-guide.md](./07-oracle-plsql-analytics-guide.md) | Phase 8 |
+| **9. QA & Integration Test Report** | [08-qa-test-report.md](./08-qa-test-report.md) | Phase 9 |
+| **10. University Final-Year Project Report** | [09-final-project-report.md](./09-final-project-report.md) | Phase 10 |
+| **11. Presentation Slides Outline** | [10-presentation-slides.md](./10-presentation-slides.md) | Phase 10 |
+| **12. Viva Questions & Answers** | [11-viva-qa-guide.md](./11-viva-qa-guide.md) | Phase 10 |
+| **13. Database SQL Demonstration Guide** | [12-database-sql-demo-guide.md](./12-database-sql-demo-guide.md) | Phase 10 |
+| **14. Installation & Execution Guide** | [13-installation-and-execution-guide.md](./13-installation-and-execution-guide.md) | Phase 10 |
