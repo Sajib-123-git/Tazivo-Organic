@@ -2,10 +2,29 @@ const env = require('../config/env');
 const AppError = require('../utils/AppError');
 
 /**
- * Translate Oracle error codes (ORA-*) into clean, safe HTTP responses.
+ * Translate Oracle error codes (ORA-*, NJS-*) into clean, safe HTTP responses.
  */
 function mapOracleError(err) {
-  if (!err || typeof err.errorNum !== 'number') {
+  if (!err) return null;
+
+  // Handle Oracle connection, pool, and network outages cleanly as 503 Service Unavailable
+  const msg = String(err.message || '');
+  const code = String(err.code || '');
+  const connectionErrorNums = new Set([3113, 3114, 3135, 1033, 1034, 12170, 12514, 12541, 12545]);
+  if (
+    code.startsWith('NJS-') ||
+    code === 'ECONNREFUSED' ||
+    code === 'ETIMEDOUT' ||
+    connectionErrorNums.has(err.errorNum) ||
+    /NJS-\d+|ORA-125\d+|ORA-0311[34]/i.test(msg)
+  ) {
+    return new AppError(
+      'Database service is temporarily unavailable. Please try again shortly.',
+      503
+    );
+  }
+
+  if (typeof err.errorNum !== 'number') {
     return null;
   }
 
@@ -40,10 +59,17 @@ function notFoundHandler(req, res, next) {
 
 // eslint-disable-next-line no-unused-vars
 function errorHandler(err, req, res, next) {
+  if (err && err.type === 'entity.parse.failed') {
+    return res.status(400).json({
+      success: false,
+      message: 'Malformed JSON request body.',
+    });
+  }
+
   const mappedOracle = mapOracleError(err);
   const effectiveError = mappedOracle || err;
 
-  const statusCode = effectiveError.statusCode || 500;
+  const statusCode = effectiveError.statusCode || effectiveError.status || 500;
   const message =
     statusCode === 500 && env.nodeEnv === 'production'
       ? 'Internal server error'

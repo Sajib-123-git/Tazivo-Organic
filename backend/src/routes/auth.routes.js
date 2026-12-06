@@ -1,9 +1,11 @@
 const express = require('express');
 const authController = require('../controllers/authController');
 const { authenticate } = require('../middleware/authMiddleware');
+const { createRateLimiter } = require('../middleware/rateLimitMiddleware');
 const { validateRequest } = require('../middleware/validateMiddleware');
 
 const router = express.Router();
+const authLimiter = createRateLimiter({ windowMs: 60 * 1000, maxRequests: 100 });
 
 const baseUserRules = [
   { field: 'fullName', required: true, type: 'string', minLength: 2 },
@@ -39,6 +41,7 @@ router.post(
 
 router.post(
   '/login',
+  authLimiter,
   validateRequest([
     { field: 'email', required: true, type: 'email' },
     { field: 'password', required: true, type: 'string', minLength: 1 },

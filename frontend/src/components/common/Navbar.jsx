@@ -69,6 +69,30 @@ export default function Navbar() {
               </NavLink>
             </>
           )}
+
+          <div className="nav-auth-mobile">
+            {isAuthenticated ? (
+              <>
+                <Link to="/dashboard" className="btn btn-outline btn-sm" onClick={closeMenu}>
+                  <User size={16} />
+                  <span>{user?.FULL_NAME?.split(' ')[0]}</span>
+                </Link>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={handleLogout}>
+                  <LogOut size={16} />
+                  <span>Logout</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <Link to="/login" className="btn btn-outline btn-sm" onClick={closeMenu}>
+                  Login
+                </Link>
+                <Link to="/register" className="btn btn-primary btn-sm" onClick={closeMenu}>
+                  Register
+                </Link>
+              </>
+            )}
+          </div>
         </nav>
 
         <div className="nav-actions">
@@ -85,26 +109,28 @@ export default function Navbar() {
             </button>
           )}
 
-          {isAuthenticated ? (
-            <>
-              <Link to="/dashboard" className="btn btn-ghost btn-sm" onClick={closeMenu}>
-                <User size={16} />
-                <span>{user?.FULL_NAME?.split(' ')[0]}</span>
-              </Link>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={handleLogout} title="Logout">
-                <LogOut size={16} />
-              </button>
-            </>
-          ) : (
-            <>
-              <Link to="/login" className="btn btn-ghost btn-sm" onClick={closeMenu}>
-                Login
-              </Link>
-              <Link to="/register" className="btn btn-primary btn-sm" onClick={closeMenu}>
-                Register
-              </Link>
-            </>
-          )}
+          <div className="nav-auth-desktop">
+            {isAuthenticated ? (
+              <>
+                <Link to="/dashboard" className="btn btn-ghost btn-sm" onClick={closeMenu}>
+                  <User size={16} />
+                  <span>{user?.FULL_NAME?.split(' ')[0]}</span>
+                </Link>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={handleLogout} title="Logout">
+                  <LogOut size={16} />
+                </button>
+              </>
+            ) : (
+              <>
+                <Link to="/login" className="btn btn-ghost btn-sm" onClick={closeMenu}>
+                  Login
+                </Link>
+                <Link to="/register" className="btn btn-primary btn-sm" onClick={closeMenu}>
+                  Register
+                </Link>
+              </>
+            )}
+          </div>
 
           <button
             type="button"

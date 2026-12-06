@@ -1,6 +1,5 @@
 const express = require('express');
 const db = require('../config/db');
-const asyncHandler = require('../utils/asyncHandler');
 const { sendSuccess } = require('../utils/response');
 
 const authRoutes = require('./auth.routes');
@@ -18,9 +17,8 @@ const adminRoutes = require('./admin.routes');
 
 const router = express.Router();
 
-router.get(
-  '/health',
-  asyncHandler(async (req, res) => {
+router.get('/health', async (req, res) => {
+  try {
     const dbHealth = await db.checkDatabaseHealth();
     sendSuccess(res, {
       message: 'Tazivo Organic API is healthy',
@@ -30,8 +28,18 @@ router.get(
         database: dbHealth,
       },
     });
-  })
-);
+  } catch (err) {
+    res.status(503).json({
+      success: false,
+      message: 'Database connection unavailable',
+      data: {
+        service: 'tazivo-organic-backend',
+        uptimeSeconds: Math.round(process.uptime()),
+        database: { connected: false },
+      },
+    });
+  }
+});
 
 router.use('/auth', authRoutes);
 router.use('/users', userRoutes);

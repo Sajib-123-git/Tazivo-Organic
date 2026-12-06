@@ -15,7 +15,19 @@ router.post(
   productController.uploadImage
 );
 
-router.get('/', optionalAuthenticate, productController.listProducts);
+router.get(
+  '/',
+  optionalAuthenticate,
+  validateRequest([
+    { location: 'query', field: 'categoryId', required: false, type: 'integer', min: 1 },
+    { location: 'query', field: 'farmerId', required: false, type: 'integer', min: 1 },
+    { location: 'query', field: 'minPrice', required: false, type: 'number', min: 0 },
+    { location: 'query', field: 'maxPrice', required: false, type: 'number', min: 0 },
+    { location: 'query', field: 'limit', required: false, type: 'integer', min: 1, max: 100 },
+    { location: 'query', field: 'offset', required: false, type: 'integer', min: 0 },
+  ]),
+  productController.listProducts
+);
 router.get('/:id', optionalAuthenticate, validatePositiveIntParam('id'), productController.getProductById);
 
 router.post(
