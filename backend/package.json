@@ -1,0 +1,32 @@
+{
+  "name": "tazivo-organic-backend",
+  "version": "1.0.0",
+  "description": "Node.js + Express REST API backend for Tazivo Organic powered by Oracle Database Free 26ai (node-oracledb Thin Mode)",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js",
+    "test:db": "node tests/test-db-connection.js",
+    "test:api": "node --test tests/api.test.js"
+  },
+  "keywords": [
+    "tazivo-organic",
+    "express",
+    "oracledb",
+    "thin-mode",
+    "oracle-26ai"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "helmet": "^8.0.0",
+    "morgan": "^1.10.0",
+    "oracledb": "^6.7.2"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.9"
+  }
+}

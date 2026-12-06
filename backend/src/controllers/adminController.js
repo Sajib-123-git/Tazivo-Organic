@@ -1,0 +1,45 @@
+const asyncHandler = require('../utils/asyncHandler');
+const { sendSuccess } = require('../utils/response');
+const adminService = require('../services/adminService');
+
+const getDashboard = asyncHandler(async (req, res) => {
+  const stats = await adminService.getDashboard();
+  sendSuccess(res, { data: stats });
+});
+
+const getPendingApprovals = asyncHandler(async (req, res) => {
+  const queue = await adminService.getPendingApprovals();
+  sendSuccess(res, { data: queue });
+});
+
+const decideFarmerApproval = asyncHandler(async (req, res) => {
+  const farmer = await adminService.decideFarmerApproval(Number(req.params.farmerId), req.body);
+  sendSuccess(res, { message: `Farmer ${req.body.status.toUpperCase()}`, data: farmer });
+});
+
+const decideProductApproval = asyncHandler(async (req, res) => {
+  const product = await adminService.decideProductApproval(Number(req.params.productId), req.body);
+  sendSuccess(res, { message: `Product ${req.body.status.toUpperCase()}`, data: product });
+});
+
+const updateUserStatus = asyncHandler(async (req, res) => {
+  const user = await adminService.updateUserStatus(Number(req.params.userId), req.body.status);
+  sendSuccess(res, { message: 'User status updated', data: user });
+});
+
+const getSalesReport = asyncHandler(async (req, res) => {
+  const report = await adminService.getSalesReport({
+    startDate: req.query.startDate,
+    endDate: req.query.endDate,
+  });
+  sendSuccess(res, { data: report });
+});
+
+module.exports = {
+  getDashboard,
+  getPendingApprovals,
+  decideFarmerApproval,
+  decideProductApproval,
+  updateUserStatus,
+  getSalesReport,
+};

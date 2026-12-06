@@ -1,0 +1,45 @@
+const express = require('express');
+const db = require('../config/db');
+const asyncHandler = require('../utils/asyncHandler');
+const { sendSuccess } = require('../utils/response');
+
+const userRoutes = require('./user.routes');
+const categoryRoutes = require('./category.routes');
+const farmerRoutes = require('./farmer.routes');
+const productRoutes = require('./product.routes');
+const inventoryRoutes = require('./inventory.routes');
+const cartRoutes = require('./cart.routes');
+const orderRoutes = require('./order.routes');
+const paymentRoutes = require('./payment.routes');
+const reviewRoutes = require('./review.routes');
+const adminRoutes = require('./admin.routes');
+
+const router = express.Router();
+
+router.get(
+  '/health',
+  asyncHandler(async (req, res) => {
+    const dbHealth = await db.checkDatabaseHealth();
+    sendSuccess(res, {
+      message: 'Tazivo Organic API is healthy',
+      data: {
+        service: 'tazivo-organic-backend',
+        uptimeSeconds: Math.round(process.uptime()),
+        database: dbHealth,
+      },
+    });
+  })
+);
+
+router.use('/users', userRoutes);
+router.use('/categories', categoryRoutes);
+router.use('/farmers', farmerRoutes);
+router.use('/products', productRoutes);
+router.use('/inventory', inventoryRoutes);
+router.use('/cart', cartRoutes);
+router.use('/orders', orderRoutes);
+router.use('/payments', paymentRoutes);
+router.use('/reviews', reviewRoutes);
+router.use('/admin', adminRoutes);
+
+module.exports = router;
