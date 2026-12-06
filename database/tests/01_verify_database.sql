@@ -34,12 +34,12 @@ DECLARE
 BEGIN
     DBMS_OUTPUT.PUT_LINE('=== Tazivo Organic Phase 2 Oracle Verification Suite ===');
 
-    -- Test 1: Verify all 17 tables exist
+    -- Test 1: Verify all 19 tables exist (17 core + COMPLAINTS + AUDIT_LOGS)
     SELECT COUNT(*) INTO v_table_count FROM USER_TABLES;
-    IF v_table_count <> 17 THEN
-        RAISE_APPLICATION_ERROR(-20901, 'Expected 17 tables, found ' || v_table_count);
+    IF v_table_count <> 19 THEN
+        RAISE_APPLICATION_ERROR(-20901, 'Expected 19 tables, found ' || v_table_count);
     END IF;
-    DBMS_OUTPUT.PUT_LINE('[PASS] Test 1: All 17 normalized tables exist.');
+    DBMS_OUTPUT.PUT_LINE('[PASS] Test 1: All 19 normalized tables exist.');
 
     -- Test 2: Verify zero invalid PL/SQL objects or views
     SELECT COUNT(*) INTO v_invalid_objs FROM USER_OBJECTS WHERE STATUS <> 'VALID';

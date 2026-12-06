@@ -60,9 +60,14 @@ export default function Navbar() {
             </NavLink>
           )}
           {isAuthenticated && user?.ROLE_NAME === 'ADMIN' && (
-            <NavLink to="/admin/dashboard" className="nav-link" onClick={closeMenu}>
-              Admin Console
-            </NavLink>
+            <>
+              <NavLink to="/admin/dashboard" className="nav-link" onClick={closeMenu}>
+                Admin Console
+              </NavLink>
+              <NavLink to="/admin/analytics" className="nav-link" onClick={closeMenu}>
+                Analytics
+              </NavLink>
+            </>
           )}
         </nav>
 

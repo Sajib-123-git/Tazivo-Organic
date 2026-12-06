@@ -42,6 +42,23 @@ const getSalesReport = asyncHandler(async (req, res) => {
   sendSuccess(res, { data: report });
 });
 
+const getAnalytics = asyncHandler(async (req, res) => {
+  const analytics = await adminService.getAdvancedAnalytics({
+    minFarmerRevenue: req.query.minFarmerRevenue,
+    startDate: req.query.startDate,
+    endDate: req.query.endDate,
+  });
+  sendSuccess(res, { data: analytics });
+});
+
+const getAuditHistory = asyncHandler(async (req, res) => {
+  const logs = await adminService.getAuditHistory({
+    source: req.query.source,
+    limit: req.query.limit || 60,
+  });
+  sendSuccess(res, { data: logs });
+});
+
 const listDeliveries = asyncHandler(async (req, res) => {
   const deliveries = await adminService.listDeliveries({ status: req.query.status });
   sendSuccess(res, { data: deliveries });
@@ -62,6 +79,8 @@ module.exports = {
   decideProductApproval,
   updateUserStatus,
   getSalesReport,
+  getAnalytics,
+  getAuditHistory,
   listDeliveries,
   updateDelivery,
 };

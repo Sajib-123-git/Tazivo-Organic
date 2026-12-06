@@ -363,18 +363,26 @@ CREATE OR REPLACE PROCEDURE SP_GET_SALES_REPORT(
 ) IS
 BEGIN
     OPEN p_cursor FOR
+        WITH order_daily AS (
+            SELECT
+                o.ORDER_ID,
+                TRUNC(o.CREATED_AT) AS SALE_DATE,
+                o.DELIVERY_FEE,
+                (SELECT NVL(SUM(oi.QUANTITY), 0) FROM ORDER_ITEMS oi WHERE oi.ORDER_ID = o.ORDER_ID) AS UNITS_IN_ORDER,
+                (SELECT NVL(SUM(oi.LINE_TOTAL), 0) FROM ORDER_ITEMS oi WHERE oi.ORDER_ID = o.ORDER_ID) AS ITEM_REV_IN_ORDER
+            FROM ORDERS o
+            WHERE o.ORDER_STATUS <> 'CANCELLED'
+              AND TRUNC(o.CREATED_AT) BETWEEN NVL(p_start_date, TRUNC(SYSDATE) - 30)
+                                          AND NVL(p_end_date, TRUNC(SYSDATE))
+        )
         SELECT
-            TRUNC(o.CREATED_AT)                  AS SALE_DATE,
-            COUNT(DISTINCT o.ORDER_ID)           AS TOTAL_ORDERS,
-            NVL(SUM(oi.QUANTITY), 0)             AS TOTAL_UNITS_SOLD,
-            NVL(ROUND(SUM(oi.LINE_TOTAL), 2), 0) AS GROSS_ITEM_REVENUE,
-            NVL(ROUND(SUM(DISTINCT o.DELIVERY_FEE), 2), 0) AS TOTAL_DELIVERY_FEES
-        FROM ORDERS o
-        JOIN ORDER_ITEMS oi ON oi.ORDER_ID = o.ORDER_ID
-        WHERE o.ORDER_STATUS <> 'CANCELLED'
-          AND TRUNC(o.CREATED_AT) BETWEEN NVL(p_start_date, TRUNC(SYSDATE) - 30)
-                                      AND NVL(p_end_date, TRUNC(SYSDATE))
-        GROUP BY TRUNC(o.CREATED_AT)
+            SALE_DATE,
+            COUNT(ORDER_ID)                          AS TOTAL_ORDERS,
+            NVL(SUM(UNITS_IN_ORDER), 0)              AS TOTAL_UNITS_SOLD,
+            NVL(ROUND(SUM(ITEM_REV_IN_ORDER), 2), 0) AS GROSS_ITEM_REVENUE,
+            NVL(ROUND(SUM(DELIVERY_FEE), 2), 0)      AS TOTAL_DELIVERY_FEES
+        FROM order_daily
+        GROUP BY SALE_DATE
         ORDER BY SALE_DATE DESC;
 END SP_GET_SALES_REPORT;
 /

@@ -12,6 +12,8 @@ router.use(authenticate, authorizeRoles('ADMIN'));
 router.get('/dashboard', adminController.getDashboard);
 router.get('/approvals/pending', adminController.getPendingApprovals);
 router.get('/reports/sales', adminController.getSalesReport);
+router.get('/analytics', adminController.getAnalytics);
+router.get('/audit-history', adminController.getAuditHistory);
 
 router.patch(
   '/farmers/:farmerId/approval',

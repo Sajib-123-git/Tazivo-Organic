@@ -14,12 +14,15 @@ This directory contains the complete **Oracle Database Free 26ai** design, ER di
 | [schema/02_catalog_inventory.sql](./schema/02_catalog_inventory.sql) | `CATEGORIES`, `PRODUCTS`, `INVENTORY` + negative-stock check constraint |
 | [schema/03_carts_wishlists.sql](./schema/03_carts_wishlists.sql) | `CARTS`, `CART_ITEMS`, `WISHLISTS`, `WISHLIST_ITEMS` |
 | [schema/04_orders_payments_reviews.sql](./schema/04_orders_payments_reviews.sql) | `ORDERS`, `ORDER_ITEMS`, `PAYMENTS`, `DELIVERIES`, `REVIEWS`, `STOCK_LOGS` |
+| [schema/05_complaints.sql](./schema/05_complaints.sql) | `COMPLAINTS` table + trigger + sample support ticket |
 | [plsql/01_packages_and_functions.sql](./plsql/01_packages_and_functions.sql) | `PKG_STOCK_CTX` + 5 PL/SQL calculation/check functions |
 | [plsql/02_triggers.sql](./plsql/02_triggers.sql) | Timestamp triggers, `TRG_INVENTORY_STOCK_AUDIT`, `TRG_REVIEWS_VERIFIED_PURCHASE` |
 | [plsql/03_procedures.sql](./plsql/03_procedures.sql) | `SP_PLACE_ORDER`, `SP_CANCEL_ORDER`, `SP_RESTOCK_PRODUCT`, `SP_UPDATE_DELIVERY_STATUS`, `SP_GET_SALES_REPORT` |
 | [plsql/04_views.sql](./plsql/04_views.sql) | 5 reporting and storefront views |
+| [plsql/05_phase8_analytics_and_audit.sql](./plsql/05_phase8_analytics_and_audit.sql) | `AUDIT_LOGS`, order/product audit triggers, monthly/top/low-stock analytics views, `SP_GET_FARMER_PERFORMANCE_HAVING` |
 | [seeds/01_seed_data.sql](./seeds/01_seed_data.sql) | Realistic sample data (bcrypt hashes only; never plain-text passwords) |
 | [queries/01_useful_join_queries.sql](./queries/01_useful_join_queries.sql) | 8 analytical & operational SQL JOIN queries |
+| [queries/02_phase8_analytics_queries.sql](./queries/02_phase8_analytics_queries.sql) | Phase 8 `GROUP BY`, `HAVING`, window ranking & combined audit queries |
 | [tests/01_verify_database.sql](./tests/01_verify_database.sql) | Automated PL/SQL test suite validating constraints, stock safety & reports |
 
 ---

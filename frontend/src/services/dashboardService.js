@@ -155,3 +155,16 @@ export async function updateComplaintStatus(complaintId, payload) {
   const { data } = await apiClient.patch(`/complaints/${complaintId}`, payload);
   return data.data;
 }
+
+export async function fetchAdminAnalytics(params = {}) {
+  const cleanParams = Object.fromEntries(
+    Object.entries(params).filter(([, v]) => v !== '' && v !== null && v !== undefined)
+  );
+  const { data } = await apiClient.get('/admin/analytics', { params: cleanParams });
+  return data.data;
+}
+
+export async function fetchAdminAuditHistory(params = {}) {
+  const { data } = await apiClient.get('/admin/audit-history', { params });
+  return data.data;
+}

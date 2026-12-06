@@ -44,6 +44,14 @@ async function getSalesReport(dateRange) {
   return adminRepo.getSalesReport(dateRange);
 }
 
+async function getAdvancedAnalytics(filters) {
+  return adminRepo.getAdvancedAnalytics(filters);
+}
+
+async function getAuditHistory(filters) {
+  return adminRepo.getAuditHistory(filters);
+}
+
 async function listDeliveries(filters) {
   return adminRepo.findAllDeliveries(filters);
 }
@@ -64,6 +72,8 @@ module.exports = {
   decideProductApproval,
   updateUserStatus,
   getSalesReport,
+  getAdvancedAnalytics,
+  getAuditHistory,
   listDeliveries,
   updateDeliveryMetadata,
 };

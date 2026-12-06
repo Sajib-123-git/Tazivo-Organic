@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
+  BarChart3,
   Boxes,
   CheckCircle2,
   CreditCard,
@@ -529,9 +531,14 @@ export default function AdminDashboardPage() {
               Real-time governance over users, farms, catalog approvals, orders, inventory, payments, deliveries, and complaints
             </p>
           </div>
-          <button type="button" className="btn btn-outline btn-sm" onClick={loadAll}>
-            Refresh Data
-          </button>
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <Link to="/admin/analytics" className="btn btn-primary btn-sm">
+              <BarChart3 size={15} /> Oracle Analytics
+            </Link>
+            <button type="button" className="btn btn-outline btn-sm" onClick={loadAll}>
+              Refresh Data
+            </button>
+          </div>
         </div>
 
         <AlertBanner type="error" message={error} />

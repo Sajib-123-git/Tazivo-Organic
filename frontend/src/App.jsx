@@ -21,6 +21,7 @@ import OrdersPage from './pages/customer/OrdersPage';
 import OrderTrackingPage from './pages/customer/OrderTrackingPage';
 import FarmerDashboardPage from './pages/farmer/FarmerDashboardPage';
 import AdminDashboardPage from './pages/admin/AdminDashboardPage';
+import AdminAnalyticsPage from './pages/admin/AdminAnalyticsPage';
 
 function RoleDashboardRouter() {
   const { user } = useAuth();
@@ -109,6 +110,14 @@ export default function App() {
                   element={
                     <ProtectedRoute allowedRoles={['ADMIN']}>
                       <AdminDashboardPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/admin/analytics"
+                  element={
+                    <ProtectedRoute allowedRoles={['ADMIN']}>
+                      <AdminAnalyticsPage />
                     </ProtectedRoute>
                   }
                 />

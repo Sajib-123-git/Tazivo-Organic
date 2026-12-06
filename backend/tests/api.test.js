@@ -63,6 +63,7 @@ test.after(async () => {
       await db.executeQuery(`DELETE FROM REVIEWS WHERE REVIEW_ID = :id`, { id: state.reviewId });
     }
     for (const oid of [state.orderId, state.cancelOrderId].filter(Boolean)) {
+      await db.executeQuery(`DELETE FROM AUDIT_LOGS WHERE ENTITY_NAME = 'ORDERS' AND ENTITY_ID = :oid`, { oid });
       await db.executeQuery(`DELETE FROM STOCK_LOGS WHERE REFERENCE_ORDER_ID = :oid`, { oid });
       await db.executeQuery(`DELETE FROM DELIVERIES WHERE ORDER_ID = :oid`, { oid });
       await db.executeQuery(`DELETE FROM PAYMENTS WHERE ORDER_ID = :oid`, { oid });
@@ -70,6 +71,7 @@ test.after(async () => {
       await db.executeQuery(`DELETE FROM ORDERS WHERE ORDER_ID = :oid`, { oid });
     }
     if (state.productId) {
+      await db.executeQuery(`DELETE FROM AUDIT_LOGS WHERE ENTITY_NAME = 'PRODUCTS' AND ENTITY_ID = :pid`, { pid: state.productId });
       await db.executeQuery(`DELETE FROM STOCK_LOGS WHERE PRODUCT_ID = :pid`, { pid: state.productId });
       await db.executeQuery(`DELETE FROM PRODUCTS WHERE PRODUCT_ID = :pid`, { pid: state.productId });
     }
@@ -323,16 +325,27 @@ test('6. Cart, Orders, Payments, Delivery Tracking & Verified Reviews end-to-end
 });
 
 test('7. Admin Dashboard, Pending Queue & Sales Report endpoints return Oracle analytics', async () => {
-  const [dash, pending, sales] = await Promise.all([
+  const [dash, pending, sales, analytics, auditHistory] = await Promise.all([
     api('GET', '/admin/dashboard', null, state.adminToken),
     api('GET', '/admin/approvals/pending', null, state.adminToken),
     api('GET', '/admin/reports/sales', null, state.adminToken),
+    api('GET', '/admin/analytics?minFarmerRevenue=100', null, state.adminToken),
+    api('GET', '/admin/audit-history?source=ALL&limit=20', null, state.adminToken),
   ]);
 
   assert.equal(dash.status, 200);
   assert.ok(dash.body.data.TOTAL_ORDERS >= 1);
   assert.equal(pending.status, 200);
   assert.equal(sales.status, 200);
+  assert.equal(analytics.status, 200);
+  assert.ok(analytics.body.data.kpis.LIFETIME_REVENUE >= 860);
+  assert.ok(Array.isArray(analytics.body.data.monthlySales));
+  assert.ok(Array.isArray(analytics.body.data.topProducts));
+  assert.ok(Array.isArray(analytics.body.data.lowStock));
+  assert.ok(analytics.body.data.farmerSales.every((f) => f.GROSS_REVENUE >= 100));
+  assert.equal(auditHistory.status, 200);
+  assert.ok(auditHistory.body.data.some((a) => a.AUDIT_SOURCE === 'ENTITY_AUDIT'));
+  assert.ok(auditHistory.body.data.some((a) => a.AUDIT_SOURCE === 'STOCK_AUDIT'));
 
   // Farmer dashboard, sales history, deliveries, complaints & product delete/soft-deactivate
   const [farmerDash, farmerSales, adminDel] = await Promise.all([

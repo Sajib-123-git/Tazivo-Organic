@@ -128,10 +128,126 @@ async function updateDeliveryMetadata(orderId, { courierName, estimatedDeliveryD
   return result.rowsAffected;
 }
 
+async function getAdvancedAnalytics({ minFarmerRevenue = 0, startDate, endDate } = {}) {
+  let connection;
+  try {
+    connection = await getConnection();
+
+    const [
+      kpiRes,
+      monthlyRes,
+      topProductsRes,
+      lowStockRes,
+      categoryRes,
+      farmerCursorRes,
+      dailyCursorRes,
+    ] = await Promise.all([
+      connection.execute(
+        `SELECT
+           FN_GET_MONTHLY_REVENUE(EXTRACT(YEAR FROM SYSDATE), EXTRACT(MONTH FROM SYSDATE)) AS CURRENT_MONTH_REVENUE,
+           (SELECT NVL(ROUND(SUM(TOTAL_AMOUNT), 2), 0) FROM ORDERS WHERE ORDER_STATUS <> 'CANCELLED') AS LIFETIME_REVENUE,
+           (SELECT COUNT(*) FROM ORDERS WHERE ORDER_STATUS <> 'CANCELLED') AS ACTIVE_ORDERS,
+           (SELECT NVL(ROUND(AVG(TOTAL_AMOUNT), 2), 0) FROM ORDERS WHERE ORDER_STATUS <> 'CANCELLED') AS AVG_ORDER_VALUE
+         FROM DUAL`
+      ),
+      connection.execute(`SELECT * FROM VW_MONTHLY_SALES_ANALYTICS ORDER BY SALE_MONTH DESC`),
+      connection.execute(`SELECT * FROM VW_TOP_SELLING_PRODUCTS ORDER BY SALES_RANK ASC FETCH FIRST 10 ROWS ONLY`),
+      connection.execute(`SELECT * FROM VW_LOW_STOCK_REPORT ORDER BY QUANTITY_AVAILABLE ASC`),
+      connection.execute(`SELECT * FROM VW_CATEGORY_SALES_SUMMARY ORDER BY CATEGORY_REVENUE DESC`),
+      connection.execute(
+        `BEGIN SP_GET_FARMER_PERFORMANCE_HAVING(p_min_revenue => :minRevenue, p_cursor => :cursor); END;`,
+        {
+          minRevenue: Number(minFarmerRevenue) || 0,
+          cursor: { dir: oracledb.BIND_OUT, type: oracledb.CURSOR },
+        }
+      ),
+      connection.execute(
+        `BEGIN
+           SP_GET_SALES_REPORT(
+             p_start_date => TO_DATE(:startDate, 'YYYY-MM-DD'),
+             p_end_date   => TO_DATE(:endDate, 'YYYY-MM-DD'),
+             p_cursor     => :cursor
+           );
+         END;`,
+        {
+          startDate: startDate || null,
+          endDate: endDate || null,
+          cursor: { dir: oracledb.BIND_OUT, type: oracledb.CURSOR },
+        }
+      ),
+    ]);
+
+    const [farmerSalesHaving, dailySales] = await Promise.all([
+      readRefCursor(farmerCursorRes.outBinds.cursor),
+      readRefCursor(dailyCursorRes.outBinds.cursor),
+    ]);
+
+    return {
+      kpis: kpiRes.rows[0],
+      monthlySales: monthlyRes.rows,
+      dailySales,
+      farmerSales: farmerSalesHaving,
+      topProducts: topProductsRes.rows,
+      lowStock: lowStockRes.rows,
+      categorySales: categoryRes.rows,
+    };
+  } finally {
+    if (connection) {
+      await connection.close();
+    }
+  }
+}
+
+async function getAuditHistory({ source = 'ALL', limit = 60 } = {}) {
+  const binds = { limit: Number(limit) };
+  const normalizedSource = String(source || 'ALL').toUpperCase();
+  const whereClause =
+    normalizedSource === 'ENTITY_AUDIT' || normalizedSource === 'STOCK_AUDIT'
+      ? `WHERE AUDIT_SOURCE = :auditSource`
+      : '';
+  if (whereClause) {
+    binds.auditSource = normalizedSource;
+  }
+
+  const sql = `
+    SELECT * FROM (
+      SELECT
+        'ENTITY_AUDIT' AS AUDIT_SOURCE,
+        ENTITY_NAME    AS TARGET_TYPE,
+        ENTITY_ID      AS TARGET_ID,
+        ACTION_TYPE    AS EVENT_NAME,
+        OLD_VALUE,
+        NEW_VALUE,
+        DETAILS,
+        CREATED_AT
+      FROM AUDIT_LOGS
+      UNION ALL
+      SELECT
+        'STOCK_AUDIT'  AS AUDIT_SOURCE,
+        'INVENTORY'    AS TARGET_TYPE,
+        sl.PRODUCT_ID  AS TARGET_ID,
+        sl.CHANGE_TYPE AS EVENT_NAME,
+        TO_CHAR(sl.PREVIOUS_QTY) AS OLD_VALUE,
+        TO_CHAR(sl.NEW_QTY)      AS NEW_VALUE,
+        p.PRODUCT_NAME || ' — ' || NVL(sl.NOTES, '') AS DETAILS,
+        sl.CREATED_AT
+      FROM STOCK_LOGS sl
+      JOIN PRODUCTS p ON p.PRODUCT_ID = sl.PRODUCT_ID
+    )
+    ${whereClause}
+    ORDER BY CREATED_AT DESC
+    FETCH FIRST :limit ROWS ONLY
+  `;
+  const result = await executeQuery(sql, binds);
+  return result.rows;
+}
+
 module.exports = {
   getDashboardStats,
   getPendingModerationQueue,
   getSalesReport,
+  getAdvancedAnalytics,
+  getAuditHistory,
   findAllDeliveries,
   updateDeliveryMetadata,
 };
