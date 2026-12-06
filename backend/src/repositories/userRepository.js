@@ -105,6 +105,12 @@ async function updateUserStatus(userId, status) {
   return result.rowsAffected;
 }
 
+async function updateUserPassword(userId, passwordHash) {
+  const sql = `UPDATE USERS SET PASSWORD_HASH = :passwordHash WHERE USER_ID = :userId`;
+  const result = await executeQuery(sql, { userId, passwordHash });
+  return result.rowsAffected;
+}
+
 async function findAddressesByUserId(userId) {
   const sql = `
     SELECT ADDRESS_ID, USER_ID, LABEL, RECIPIENT_NAME, PHONE,
@@ -159,6 +165,7 @@ module.exports = {
   createUser,
   updateUserProfile,
   updateUserStatus,
+  updateUserPassword,
   findAddressesByUserId,
   createAddress,
 };

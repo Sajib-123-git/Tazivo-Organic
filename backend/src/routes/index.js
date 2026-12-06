@@ -3,6 +3,7 @@ const db = require('../config/db');
 const asyncHandler = require('../utils/asyncHandler');
 const { sendSuccess } = require('../utils/response');
 
+const authRoutes = require('./auth.routes');
 const userRoutes = require('./user.routes');
 const categoryRoutes = require('./category.routes');
 const farmerRoutes = require('./farmer.routes');
@@ -31,6 +32,7 @@ router.get(
   })
 );
 
+router.use('/auth', authRoutes);
 router.use('/users', userRoutes);
 router.use('/categories', categoryRoutes);
 router.use('/farmers', farmerRoutes);

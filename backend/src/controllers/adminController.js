@@ -13,12 +13,19 @@ const getPendingApprovals = asyncHandler(async (req, res) => {
 });
 
 const decideFarmerApproval = asyncHandler(async (req, res) => {
-  const farmer = await adminService.decideFarmerApproval(Number(req.params.farmerId), req.body);
+  const farmer = await adminService.decideFarmerApproval(Number(req.params.farmerId), {
+    status: req.body.status,
+    adminUserId: req.user.userId,
+  });
   sendSuccess(res, { message: `Farmer ${req.body.status.toUpperCase()}`, data: farmer });
 });
 
 const decideProductApproval = asyncHandler(async (req, res) => {
-  const product = await adminService.decideProductApproval(Number(req.params.productId), req.body);
+  const product = await adminService.decideProductApproval(Number(req.params.productId), {
+    status: req.body.status,
+    rejectionReason: req.body.rejectionReason,
+    adminUserId: req.user.userId,
+  });
   sendSuccess(res, { message: `Product ${req.body.status.toUpperCase()}`, data: product });
 });
 

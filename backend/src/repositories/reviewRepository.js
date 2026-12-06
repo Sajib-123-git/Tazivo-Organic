@@ -34,6 +34,16 @@ async function createReview({ productId, customerId, orderId, rating, commentTex
   return getReturningId(result);
 }
 
+async function findReviewById(reviewId) {
+  const sql = `
+    SELECT REVIEW_ID, PRODUCT_ID, CUSTOMER_ID, ORDER_ID, RATING, COMMENT_TEXT, CREATED_AT
+    FROM REVIEWS
+    WHERE REVIEW_ID = :reviewId
+  `;
+  const result = await executeQuery(sql, { reviewId });
+  return result.rows[0] || null;
+}
+
 async function deleteReviewById(reviewId) {
   const sql = `DELETE FROM REVIEWS WHERE REVIEW_ID = :reviewId`;
   const result = await executeQuery(sql, { reviewId });
@@ -42,6 +52,7 @@ async function deleteReviewById(reviewId) {
 
 module.exports = {
   findReviewsByProductId,
+  findReviewById,
   createReview,
   deleteReviewById,
 };

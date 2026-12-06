@@ -1,16 +1,20 @@
 const express = require('express');
 const productController = require('../controllers/productController');
+const { authenticate, optionalAuthenticate } = require('../middleware/authMiddleware');
+const { authorizeRoles } = require('../middleware/roleMiddleware');
 const { validateRequest, validatePositiveIntParam } = require('../middleware/validateMiddleware');
 
 const router = express.Router();
 
-router.get('/', productController.listProducts);
-router.get('/:id', validatePositiveIntParam('id'), productController.getProductById);
+router.get('/', optionalAuthenticate, productController.listProducts);
+router.get('/:id', optionalAuthenticate, validatePositiveIntParam('id'), productController.getProductById);
 
 router.post(
   '/',
+  authenticate,
+  authorizeRoles('FARMER', 'ADMIN'),
   validateRequest([
-    { field: 'farmerId', required: true, type: 'integer', min: 1 },
+    { field: 'farmerId', required: false, type: 'integer', min: 1 },
     { field: 'categoryId', required: true, type: 'integer', min: 1 },
     { field: 'productName', required: true, type: 'string', minLength: 2 },
     { field: 'sku', required: true, type: 'string', minLength: 3 },
@@ -24,6 +28,8 @@ router.post(
 
 router.patch(
   '/:id',
+  authenticate,
+  authorizeRoles('FARMER', 'ADMIN'),
   validatePositiveIntParam('id'),
   validateRequest([
     { field: 'price', required: false, type: 'number', min: 0.01 },

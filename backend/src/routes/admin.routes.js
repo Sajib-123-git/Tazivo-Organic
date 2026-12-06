@@ -1,8 +1,13 @@
 const express = require('express');
 const adminController = require('../controllers/adminController');
+const { authenticate } = require('../middleware/authMiddleware');
+const { authorizeRoles } = require('../middleware/roleMiddleware');
 const { validateRequest, validatePositiveIntParam } = require('../middleware/validateMiddleware');
 
 const router = express.Router();
+
+// Protect all Admin routes with strict JWT + ADMIN role check
+router.use(authenticate, authorizeRoles('ADMIN'));
 
 router.get('/dashboard', adminController.getDashboard);
 router.get('/approvals/pending', adminController.getPendingApprovals);
@@ -13,7 +18,6 @@ router.patch(
   validatePositiveIntParam('farmerId'),
   validateRequest([
     { field: 'status', required: true, enum: ['APPROVED', 'REJECTED'] },
-    { field: 'adminUserId', required: true, type: 'integer', min: 1 },
   ]),
   adminController.decideFarmerApproval
 );
@@ -23,7 +27,6 @@ router.patch(
   validatePositiveIntParam('productId'),
   validateRequest([
     { field: 'status', required: true, enum: ['APPROVED', 'REJECTED'] },
-    { field: 'adminUserId', required: true, type: 'integer', min: 1 },
     { field: 'rejectionReason', required: false, type: 'string' },
   ]),
   adminController.decideProductApproval

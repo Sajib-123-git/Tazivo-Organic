@@ -40,29 +40,35 @@ async function placeOrderViaProcedure({
   };
 }
 
-async function findOrders({ customerId, status } = {}) {
+async function findOrders({ customerId, farmerId, status } = {}) {
   const conditions = [];
   const binds = {};
 
   if (customerId) {
-    conditions.push('CUSTOMER_ID = :customerId');
+    conditions.push('v.CUSTOMER_ID = :customerId');
     binds.customerId = Number(customerId);
   }
+  if (farmerId) {
+    conditions.push(
+      `EXISTS (SELECT 1 FROM ORDER_ITEMS oi WHERE oi.ORDER_ID = v.ORDER_ID AND oi.FARMER_ID = :farmerId)`
+    );
+    binds.farmerId = Number(farmerId);
+  }
   if (status) {
-    conditions.push('ORDER_STATUS = :status');
+    conditions.push('v.ORDER_STATUS = :status');
     binds.status = status.toUpperCase();
   }
 
   const whereClause = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
   const sql = `
-    SELECT ORDER_ID, ORDER_NUMBER, CUSTOMER_ID, CUSTOMER_NAME, CUSTOMER_EMAIL,
-           SUBTOTAL_AMOUNT, DELIVERY_FEE, TOTAL_AMOUNT, ORDER_STATUS,
-           PAYMENT_METHOD, PAYMENT_STATUS, TRANSACTION_REF,
-           TRACKING_CODE, DELIVERY_STATUS, ESTIMATED_DELIVERY_DATE,
-           ITEM_COUNT, CREATED_AT
-    FROM VW_ORDER_SUMMARY
+    SELECT v.ORDER_ID, v.ORDER_NUMBER, v.CUSTOMER_ID, v.CUSTOMER_NAME, v.CUSTOMER_EMAIL,
+           v.SUBTOTAL_AMOUNT, v.DELIVERY_FEE, v.TOTAL_AMOUNT, v.ORDER_STATUS,
+           v.PAYMENT_METHOD, v.PAYMENT_STATUS, v.TRANSACTION_REF,
+           v.TRACKING_CODE, v.DELIVERY_STATUS, v.ESTIMATED_DELIVERY_DATE,
+           v.ITEM_COUNT, v.CREATED_AT
+    FROM VW_ORDER_SUMMARY v
     ${whereClause}
-    ORDER BY ORDER_ID DESC
+    ORDER BY v.ORDER_ID DESC
   `;
   const result = await executeQuery(sql, binds);
   return result.rows;

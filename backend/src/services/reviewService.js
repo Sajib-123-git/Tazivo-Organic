@@ -16,6 +16,14 @@ async function createReview(payload) {
   return reviews.find((r) => r.REVIEW_ID === reviewId) || reviews[0];
 }
 
+async function getReviewById(reviewId) {
+  const review = await reviewRepo.findReviewById(reviewId);
+  if (!review) {
+    throw new AppError('Review not found', 404);
+  }
+  return review;
+}
+
 async function deleteReview(reviewId) {
   const affected = await reviewRepo.deleteReviewById(reviewId);
   if (!affected) {
@@ -25,6 +33,7 @@ async function deleteReview(reviewId) {
 
 module.exports = {
   listProductReviews,
+  getReviewById,
   createReview,
   deleteReview,
 };

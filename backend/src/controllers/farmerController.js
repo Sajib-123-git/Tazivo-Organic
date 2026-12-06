@@ -1,4 +1,5 @@
 const asyncHandler = require('../utils/asyncHandler');
+const AppError = require('../utils/AppError');
 const { sendSuccess } = require('../utils/response');
 const farmerService = require('../services/farmerService');
 
@@ -15,12 +16,17 @@ const getFarmerById = asyncHandler(async (req, res) => {
 });
 
 const createFarmer = asyncHandler(async (req, res) => {
-  const farmer = await farmerService.createFarmer(req.body);
+  const targetUserId = req.user.role === 'ADMIN' ? req.body.userId || req.user.userId : req.user.userId;
+  const farmer = await farmerService.createFarmer({ ...req.body, userId: targetUserId });
   sendSuccess(res, { statusCode: 201, message: 'Farmer profile created (PENDING approval)', data: farmer });
 });
 
 const updateFarmer = asyncHandler(async (req, res) => {
-  const farmer = await farmerService.updateFarmer(Number(req.params.id), req.body);
+  const farmerId = Number(req.params.id);
+  if (req.user.role === 'FARMER' && req.user.farmerId !== farmerId) {
+    throw new AppError('Forbidden: cannot modify another farmer profile', 403);
+  }
+  const farmer = await farmerService.updateFarmer(farmerId, req.body);
   sendSuccess(res, { message: 'Farmer profile updated', data: farmer });
 });
 

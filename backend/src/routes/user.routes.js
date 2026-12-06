@@ -1,15 +1,20 @@
 const express = require('express');
 const userController = require('../controllers/userController');
+const { authenticate } = require('../middleware/authMiddleware');
+const { authorizeRoles, authorizeSelfOrAdmin } = require('../middleware/roleMiddleware');
 const { validateRequest, validatePositiveIntParam } = require('../middleware/validateMiddleware');
 
 const router = express.Router();
 
-router.get('/', userController.listUsers);
+router.use(authenticate);
 
-router.get('/:id', validatePositiveIntParam('id'), userController.getUserById);
+router.get('/', authorizeRoles('ADMIN'), userController.listUsers);
+
+router.get('/:id', validatePositiveIntParam('id'), authorizeSelfOrAdmin('id'), userController.getUserById);
 
 router.post(
   '/',
+  authorizeRoles('ADMIN'),
   validateRequest([
     { field: 'fullName', required: true, type: 'string', minLength: 2 },
     { field: 'email', required: true, type: 'email' },
@@ -22,6 +27,7 @@ router.post(
 router.patch(
   '/:id',
   validatePositiveIntParam('id'),
+  authorizeSelfOrAdmin('id'),
   validateRequest([
     { field: 'fullName', required: false, type: 'string', minLength: 2 },
     { field: 'phone', required: false, type: 'string', minLength: 6 },
@@ -29,11 +35,17 @@ router.patch(
   userController.updateUserProfile
 );
 
-router.get('/:id/addresses', validatePositiveIntParam('id'), userController.listUserAddresses);
+router.get(
+  '/:id/addresses',
+  validatePositiveIntParam('id'),
+  authorizeSelfOrAdmin('id'),
+  userController.listUserAddresses
+);
 
 router.post(
   '/:id/addresses',
   validatePositiveIntParam('id'),
+  authorizeSelfOrAdmin('id'),
   validateRequest([
     { field: 'recipientName', required: true, type: 'string', minLength: 2 },
     { field: 'phone', required: true, type: 'string', minLength: 6 },

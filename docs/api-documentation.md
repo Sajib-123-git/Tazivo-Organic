@@ -1,7 +1,8 @@
-# Tazivo Organic — Backend API Documentation (Phase 3)
+# Tazivo Organic — Backend API Documentation (Phase 3 & Phase 4)
 
 **Base URL:** `http://localhost:5000/api`  
 **Database Engine:** Oracle Database Free 26ai (`node-oracledb` Thin Mode)  
+**Authentication:** `Authorization: Bearer <jwt_token>` for protected endpoints  
 **Response Envelope:**
 ```json
 {
@@ -15,6 +16,20 @@
 
 ## 1. Health Check
 - **`GET /api/health`** — Verifies Express server health and live Oracle Thin Mode connection (`SELECT 1 FROM DUAL`).
+
+---
+
+## 1A. Authentication & Profile (`/api/auth`)
+| Method | Endpoint | Access | Description | Body |
+| :--- | :--- | :--- | :--- | :--- |
+| `POST` | `/api/auth/register/customer` | Public | Register `CUSTOMER` (bcrypt hash + auto cart) | `{ fullName, email, password, phone? }` |
+| `POST` | `/api/auth/register/farmer` | Public | Register `FARMER` + `PENDING` farm profile | `{ fullName, email, password, farmName, farmLocation, phone?, certificationNo?, certificationBody?, bio? }` |
+| `POST` | `/api/auth/register` | Public | Register `CUSTOMER` or `FARMER` (`ADMIN` blocked with `403`) | `{ fullName, email, password, role?, ... }` |
+| `POST` | `/api/auth/login` | Public | Verify password and issue JWT (`exp` + `jti`) | `{ email, password }` |
+| `POST` | `/api/auth/logout` | Auth | Revoke current JWT (`jti`) server-side | — |
+| `GET` | `/api/auth/me` | Auth | Get current authenticated user & farmer profile | — |
+| `PATCH` | `/api/auth/me` | Auth | Update own profile (and own farm info for `FARMER`) | `{ fullName?, phone?, farmName?, farmLocation?, bio? }` |
+| `PATCH` | `/api/auth/change-password` | Auth | Verify current password & update bcrypt hash | `{ currentPassword, newPassword }` |
 
 ---
 

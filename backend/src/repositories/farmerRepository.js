@@ -41,14 +41,21 @@ async function findFarmerById(farmerId) {
   return result.rows[0] || null;
 }
 
-async function createFarmer({
-  userId,
-  farmName,
-  farmLocation,
-  certificationNo,
-  certificationBody,
-  bio,
-}) {
+async function findFarmerByUserId(userId) {
+  const sql = `
+    SELECT FARMER_ID, USER_ID, FARM_NAME, FARM_LOCATION, CERTIFICATION_NO,
+           CERTIFICATION_BODY, BIO, VERIFICATION_STATUS, VERIFIED_AT, CREATED_AT
+    FROM FARMERS
+    WHERE USER_ID = :userId
+  `;
+  const result = await executeQuery(sql, { userId });
+  return result.rows[0] || null;
+}
+
+async function createFarmer(
+  { userId, farmName, farmLocation, certificationNo, certificationBody, bio },
+  connection = null
+) {
   const sql = `
     INSERT INTO FARMERS (
       USER_ID, FARM_NAME, FARM_LOCATION, CERTIFICATION_NO, CERTIFICATION_BODY, BIO, VERIFICATION_STATUS
@@ -57,7 +64,7 @@ async function createFarmer({
     )
     RETURNING FARMER_ID INTO :id
   `;
-  const result = await executeQuery(sql, {
+  const binds = {
     userId,
     farmName,
     farmLocation,
@@ -65,7 +72,10 @@ async function createFarmer({
     certificationBody: certificationBody || null,
     bio: bio || null,
     id: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
-  });
+  };
+  const result = connection
+    ? await connection.execute(sql, binds, { autoCommit: false })
+    : await executeQuery(sql, binds);
   return getReturningId(result);
 }
 
@@ -109,6 +119,7 @@ async function updateFarmerApproval(farmerId, { status, adminUserId }) {
 module.exports = {
   findAllFarmers,
   findFarmerById,
+  findFarmerByUserId,
   createFarmer,
   updateFarmer,
   updateFarmerApproval,
